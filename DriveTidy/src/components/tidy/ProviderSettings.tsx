@@ -20,6 +20,7 @@ import {
 import { TOOL_PROVIDERS, type ProviderStatus } from "@/lib/ai-provider";
 import { checkOllama } from "@/lib/ollama";
 import { OllamaSetup } from "./OllamaSetup";
+import { useProcessControl } from "./ProcessControl";
 
 type ProviderChecks = {
   statuses: Partial<Record<string, ProviderStatus>>;
@@ -31,6 +32,7 @@ type ProviderChecks = {
 const ProviderContext = createContext<ProviderChecks | null>(null);
 
 export function ProviderSettingsProvider({ children }: { children: ReactNode }) {
+  const { registerProcess } = useProcessControl();
   const [statuses, setStatuses] = useState<ProviderChecks["statuses"]>({});
   const [checking, setChecking] = useState<ProviderChecks["checking"]>({});
   const [checkedAt, setCheckedAt] = useState<ProviderChecks["checkedAt"]>({});
@@ -40,9 +42,11 @@ export function ProviderSettingsProvider({ children }: { children: ReactNode }) 
     if (active.current) return;
     active.current = true;
     const request = ++requests.current;
+    const controller = new AbortController();
+    const unregister = registerProcess("Checking the local AI connection", () => controller.abort());
     setChecking((values) => ({ ...values, ollama: true }));
     try {
-      const status = await checkOllama();
+      const status = await checkOllama(controller.signal);
       if (requests.current === request) setStatuses((values) => ({ ...values, ollama: status }));
     } catch {
       if (requests.current === request)
@@ -51,6 +55,7 @@ export function ProviderSettingsProvider({ children }: { children: ReactNode }) 
           ollama: { state: "error", message: "Could not check local AI" },
         }));
     } finally {
+      unregister();
       if (requests.current === request) {
         if (verify)
           setCheckedAt((values) => ({ ...values, ollama: new Date().toLocaleTimeString() }));

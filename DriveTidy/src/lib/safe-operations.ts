@@ -61,9 +61,12 @@ export async function journaledMove(
   intendedName = file.name,
   move: (f: ScannedFile, d: FileSystemDirectoryHandle, n: string) => Promise<string>,
   toPath?: string,
+  signal?: AbortSignal,
 ): Promise<string> {
+  signal?.throwIfAborted();
   const original = await file.handle.getFile();
-  const sourceSha256 = await hashBlobFull(original);
+  const sourceSha256 = await hashBlobFull(original, signal);
+  signal?.throwIfAborted();
   const id = crypto.randomUUID();
   const now = Date.now();
   const op: OpRecord = {
