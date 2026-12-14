@@ -10,9 +10,12 @@ import {
   ShieldCheck,
   ShieldAlert,
   ExternalLink,
+  Activity,
+  Moon,
+  Sun,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Progress } from "@/components/ui/progress";
 import {
   directoryDisplayName,
@@ -70,6 +73,7 @@ const FEATURES = [
 function Index() {
   const [supported, setSupported] = useState(true);
   const [tab, setTab] = useState("dupes");
+  const [theme, setTheme] = useState<"light" | "dark">("light");
   const [standaloneUrl, setStandaloneUrl] = useState<string>();
   const [root, setRoot] = useState<FileSystemDirectoryHandle | null>(null);
   const [files, setFiles] = useState<ScannedFile[]>([]);
@@ -79,7 +83,12 @@ function Index() {
   useEffect(() => {
     setSupported(fsSupported());
     if (fsEmbedded()) setStandaloneUrl(window.location.href);
+    const saved = localStorage.getItem("drivetidy.theme");
+    const initial = saved === "light" || saved === "dark" ? saved : (window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    setTheme(initial);
+    document.documentElement.classList.toggle("dark", initial === "dark");
   }, []);
+  useEffect(() => { document.documentElement.classList.toggle("dark", theme === "dark"); try { localStorage.setItem("drivetidy.theme", theme); } catch { /* optional preference */ } }, [theme]);
 
   const abortRef = useRef<AbortController | null>(null);
   const doScan = async (r: FileSystemDirectoryHandle) => {
@@ -143,6 +152,7 @@ function Index() {
             </div>
           )}
           <div className={`flex items-center gap-1 ${!root ? "ml-auto" : ""}`}>
+            <Button variant="ghost" size="sm" aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`} onClick={() => setTheme((current) => current === "dark" ? "light" : "dark")} title={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}>{theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}</Button>
             <ProviderSettings />
           </div>
         </div>
@@ -254,32 +264,14 @@ function Index() {
             {error && <p className="mb-4 text-sm text-destructive">{error}</p>}
             <RecoveryNotice onReview={() => setTab("history")} />
             <Tabs value={tab} onValueChange={setTab}>
-              <TabsList className="mb-4">
-                <TabsTrigger value="dupes">
-                  <Copy className="h-4 w-4" />
-                  Duplicates
-                </TabsTrigger>
-                <TabsTrigger value="restructure">
-                  <FolderTree className="h-4 w-4" />
-                  Restructure
-                </TabsTrigger>
-                <TabsTrigger value="rename">
-                  <Sparkles className="h-4 w-4" />
-                  AI Rename
-                </TabsTrigger>
-                <TabsTrigger value="health">
-                  <ShieldAlert className="h-4 w-4" />
-                  Problem files
-                </TabsTrigger>
-                <TabsTrigger value="activity">
-                  <ListChecks className="h-4 w-4" />
-                  Activity log
-                </TabsTrigger>
-                <TabsTrigger value="history">
-                  <ListChecks className="h-4 w-4" />
-                  History
-                </TabsTrigger>
-              </TabsList>
+              <div className="grid gap-4 md:grid-cols-[13rem_minmax(0,1fr)] md:items-start">
+              <nav aria-label="DriveTidy tools" className="flex gap-2 overflow-x-auto rounded-xl border border-border bg-card/70 p-2 md:sticky md:top-24 md:flex-col md:overflow-visible">
+                {[["dupes", Copy, "Duplicates"], ["restructure", FolderTree, "Restructure"], ["rename", Sparkles, "AI Rename"], ["health", ShieldAlert, "Problem files"], ["activity", Activity, "Activity log"], ["history", ListChecks, "History"]].map(([id, Icon, label]) => {
+                  const I = Icon as typeof Copy;
+                  return <Button key={id as string} variant={tab === id ? "secondary" : "ghost"} className="justify-start whitespace-nowrap" aria-current={tab === id ? "page" : undefined} onClick={() => setTab(id as string)}><I className="h-4 w-4" />{label as string}</Button>;
+                })}
+              </nav>
+              <div className="min-w-0">
               <TabsContent value="dupes">
                 <DuplicatesPanel root={root} files={files} onChanged={() => doScan(root)} />
               </TabsContent>
@@ -298,6 +290,7 @@ function Index() {
               <TabsContent value="history">
                 <HistoryPanel />
               </TabsContent>
+              </div></div>
             </Tabs>
           </>
         )}

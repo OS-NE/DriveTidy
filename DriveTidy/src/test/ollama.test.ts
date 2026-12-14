@@ -8,8 +8,8 @@ import {
 } from "@/lib/ollama";
 
 afterEach(() => {
-  vi.unstubAllGlobals();
   localStorage.clear();
+  vi.unstubAllGlobals();
 });
 const input = {
   dataUrl: "data:image/jpeg;base64,AA==",

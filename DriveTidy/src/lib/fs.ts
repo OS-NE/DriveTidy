@@ -29,7 +29,7 @@ export function fsEmbedded(): boolean {
 }
 
 export function isDriveRootDirectory(handle: FileSystemDirectoryHandle): boolean {
-  return handle.name.trim().length === 0;
+  return typeof handle?.name === "string" && handle.name.trim().length === 0;
 }
 
 export function directoryDisplayName(handle: FileSystemDirectoryHandle): string {

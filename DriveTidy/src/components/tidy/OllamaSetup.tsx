@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { getOllamaConfig, saveOllamaConfig, OLLAMA_DEFAULTS } from "@/lib/ollama";
+import { getOllamaConfig, listInstalledOllamaModels, saveOllamaConfig, OLLAMA_DEFAULTS } from "@/lib/ollama";
 
 export function OllamaSetup({ onSaved }: { onSaved: () => void }) {
   const [url, setUrl] = useState(OLLAMA_DEFAULTS.url);
   const [model, setModel] = useState(OLLAMA_DEFAULTS.model);
   const [visionModel, setVisionModel] = useState(OLLAMA_DEFAULTS.visionModel);
+  const [models, setModels] = useState<string[]>([]);
   useEffect(() => {
     const c = getOllamaConfig();
     setUrl(c.url);
@@ -37,24 +39,28 @@ export function OllamaSetup({ onSaved }: { onSaved: () => void }) {
         </label>
         <label className="space-y-1">
           <span>Text model (folder suggestions)</span>
-          <Input value={model} onChange={(e) => setModel(e.target.value)} />
+          <Input list="drivetidy-ollama-models" value={model} onChange={(e) => setModel(e.target.value)} />
         </label>
         <label className="space-y-1">
           <span>Vision model (photo &amp; video renaming)</span>
-          <Input value={visionModel} onChange={(e) => setVisionModel(e.target.value)} />
+          <Input list="drivetidy-ollama-models" value={visionModel} onChange={(e) => setVisionModel(e.target.value)} />
         </label>
+        <datalist id="drivetidy-ollama-models">{models.map((name) => <option key={name} value={name} />)}</datalist>
       </div>
+      <Button size="sm" variant="outline" className="mt-2 mr-2" onClick={async () => { try { saveOllamaConfig({ url: url.trim() || OLLAMA_DEFAULTS.url, model: model.trim() || OLLAMA_DEFAULTS.model, visionModel: visionModel.trim() || OLLAMA_DEFAULTS.visionModel }); setModels(await listInstalledOllamaModels()); } catch (error) { toast.error(error instanceof Error ? error.message : "Could not list local models."); } }}>List installed models</Button>
       <Button
         size="sm"
         variant="secondary"
         className="mt-2"
         onClick={() => {
-          saveOllamaConfig({
-            url: url.trim() || OLLAMA_DEFAULTS.url,
-            model: model.trim() || OLLAMA_DEFAULTS.model,
-            visionModel: visionModel.trim() || OLLAMA_DEFAULTS.visionModel,
-          });
-          onSaved();
+          try {
+            saveOllamaConfig({
+              url: url.trim() || OLLAMA_DEFAULTS.url,
+              model: model.trim() || OLLAMA_DEFAULTS.model,
+              visionModel: visionModel.trim() || OLLAMA_DEFAULTS.visionModel,
+            });
+            onSaved();
+          } catch (error) { toast.error(error instanceof Error ? error.message : "Could not save Ollama settings."); }
         }}
       >
         Save &amp; test
