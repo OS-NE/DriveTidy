@@ -30,6 +30,7 @@ import { DuplicatesPanel } from "@/components/tidy/DuplicatesPanel";
 import { HealthPanel } from "@/components/tidy/HealthPanel";
 import { RestructurePanel } from "@/components/tidy/RestructurePanel";
 import { RenamePanel } from "@/components/tidy/RenamePanel";
+import { ProcessControlProvider } from "@/components/tidy/ProcessControl";
 import { ProviderSettings, ProviderSettingsProvider } from "@/components/tidy/ProviderSettings";
 import { ActivityPanel } from "@/components/tidy/ActivityPanel";
 import { HistoryPanel, RecoveryNotice } from "@/components/tidy/HistoryPanel";
@@ -55,9 +56,11 @@ export const Route = createFileRoute("/")({
     ],
   }),
   component: () => (
-    <ProviderSettingsProvider>
-      <Index />
-    </ProviderSettingsProvider>
+    <ProcessControlProvider>
+      <ProviderSettingsProvider>
+        <Index />
+      </ProviderSettingsProvider>
+    </ProcessControlProvider>
   ),
 });
 
