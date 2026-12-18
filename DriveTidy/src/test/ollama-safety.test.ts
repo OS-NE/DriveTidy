@@ -4,7 +4,7 @@ import { folderSuggestionBatchSize, isLoopbackOllamaUrl } from "@/lib/ollama";
 describe("local Ollama safety and batching", () => {
   it("accepts only unauthenticated HTTP loopback endpoints", () => {
     expect(isLoopbackOllamaUrl("http://localhost:11434")).toBe(true);
-    expect(isLoopbackOllamaUrl("http://127.0.0.1:11434/" )).toBe(true);
+    expect(isLoopbackOllamaUrl("http://127.0.0.1:11434/")).toBe(true);
     expect(isLoopbackOllamaUrl("http://[::1]:11434")).toBe(true);
     expect(isLoopbackOllamaUrl("https://localhost:11434")).toBe(false);
     expect(isLoopbackOllamaUrl("http://192.168.1.2:11434")).toBe(false);

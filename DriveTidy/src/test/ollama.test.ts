@@ -28,6 +28,43 @@ describe("Local Ollama provider", () => {
     expect(status.message).toContain("ollama pull llama3.2");
     expect(status.message).toContain("ollama pull llama3.2-vision");
   });
+  it("stops the connection check as soon as the caller aborts, without waiting for the timeout", async () => {
+    const fetchMock = vi.fn(
+      (_url: string, init?: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () =>
+            reject(new DOMException("aborted", "AbortError")),
+          );
+        }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const controller = new AbortController();
+    const pending = checkOllama(controller.signal);
+    controller.abort();
+    await expect(pending).resolves.toMatchObject({ state: "error" });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+  it("still gives up after the timeout when nothing is aborted", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(
+          (_url: string, init?: RequestInit) =>
+            new Promise<Response>((_resolve, reject) => {
+              init?.signal?.addEventListener("abort", () =>
+                reject(new DOMException("timed out", "TimeoutError")),
+              );
+            }),
+        ),
+      );
+      const pending = checkOllama(new AbortController().signal);
+      await vi.advanceTimersByTimeAsync(5001);
+      await expect(pending).resolves.toMatchObject({ state: "error" });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
   it("uses the text model for folder suggestions and the vision model for renaming", async () => {
     saveOllamaConfig({ url: "http://localhost:11434", model: "mistral", visionModel: "llava" });
     expect(getOllamaConfig()).toMatchObject({ model: "mistral", visionModel: "llava" });

@@ -5,6 +5,9 @@ name: CI
 
 on:
   pull_request:
+  # Direct pushes to main skip pull requests, so check them here too.
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:

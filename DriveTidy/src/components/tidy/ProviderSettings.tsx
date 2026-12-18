@@ -43,11 +43,15 @@ export function ProviderSettingsProvider({ children }: { children: ReactNode }) 
     active.current = true;
     const request = ++requests.current;
     const controller = new AbortController();
-    const unregister = registerProcess("Checking the local AI connection", () => controller.abort());
+    const unregister = registerProcess("Checking the local AI connection", () =>
+      controller.abort(),
+    );
     setChecking((values) => ({ ...values, ollama: true }));
     try {
       const status = await checkOllama(controller.signal);
-      if (requests.current === request) setStatuses((values) => ({ ...values, ollama: status }));
+      // A check the user stopped says nothing about the connection, so keep the earlier status.
+      if (!controller.signal.aborted && requests.current === request)
+        setStatuses((values) => ({ ...values, ollama: status }));
     } catch {
       if (requests.current === request)
         setStatuses((values) => ({
