@@ -84,11 +84,23 @@ function Index() {
     setSupported(fsSupported());
     if (fsEmbedded()) setStandaloneUrl(window.location.href);
     const saved = localStorage.getItem("drivetidy.theme");
-    const initial = saved === "light" || saved === "dark" ? saved : (window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    const initial =
+      saved === "light" || saved === "dark"
+        ? saved
+        : window.matchMedia?.("(prefers-color-scheme: dark)").matches
+          ? "dark"
+          : "light";
     setTheme(initial);
     document.documentElement.classList.toggle("dark", initial === "dark");
   }, []);
-  useEffect(() => { document.documentElement.classList.toggle("dark", theme === "dark"); try { localStorage.setItem("drivetidy.theme", theme); } catch { /* optional preference */ } }, [theme]);
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", theme === "dark");
+    try {
+      localStorage.setItem("drivetidy.theme", theme);
+    } catch {
+      /* optional preference */
+    }
+  }, [theme]);
 
   const abortRef = useRef<AbortController | null>(null);
   const doScan = async (r: FileSystemDirectoryHandle) => {
@@ -152,7 +164,15 @@ function Index() {
             </div>
           )}
           <div className={`flex items-center gap-1 ${!root ? "ml-auto" : ""}`}>
-            <Button variant="ghost" size="sm" aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`} onClick={() => setTheme((current) => current === "dark" ? "light" : "dark")} title={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}>{theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}</Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
+              onClick={() => setTheme((current) => (current === "dark" ? "light" : "dark"))}
+              title={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
+            >
+              {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </Button>
             <ProviderSettings />
           </div>
         </div>
@@ -265,32 +285,54 @@ function Index() {
             <RecoveryNotice onReview={() => setTab("history")} />
             <Tabs value={tab} onValueChange={setTab}>
               <div className="grid gap-4 md:grid-cols-[13rem_minmax(0,1fr)] md:items-start">
-              <nav aria-label="DriveTidy tools" className="flex gap-2 overflow-x-auto rounded-xl border border-border bg-card/70 p-2 md:sticky md:top-24 md:flex-col md:overflow-visible">
-                {[["dupes", Copy, "Duplicates"], ["restructure", FolderTree, "Restructure"], ["rename", Sparkles, "AI Rename"], ["health", ShieldAlert, "Problem files"], ["activity", Activity, "Activity log"], ["history", ListChecks, "History"]].map(([id, Icon, label]) => {
-                  const I = Icon as typeof Copy;
-                  return <Button key={id as string} variant={tab === id ? "secondary" : "ghost"} className="justify-start whitespace-nowrap" aria-current={tab === id ? "page" : undefined} onClick={() => setTab(id as string)}><I className="h-4 w-4" />{label as string}</Button>;
-                })}
-              </nav>
-              <div className="min-w-0">
-              <TabsContent value="dupes">
-                <DuplicatesPanel root={root} files={files} onChanged={() => doScan(root)} />
-              </TabsContent>
-              <TabsContent value="health">
-                <HealthPanel root={root} files={files} onChanged={() => doScan(root)} />
-              </TabsContent>
-              <TabsContent value="restructure">
-                <RestructurePanel root={root} files={files} onChanged={() => doScan(root)} />
-              </TabsContent>
-              <TabsContent value="rename">
-                <RenamePanel files={files} onChanged={() => {}} />
-              </TabsContent>
-              <TabsContent value="activity">
-                <ActivityPanel />
-              </TabsContent>
-              <TabsContent value="history">
-                <HistoryPanel />
-              </TabsContent>
-              </div></div>
+                <nav
+                  aria-label="DriveTidy tools"
+                  className="flex gap-2 overflow-x-auto rounded-xl border border-border bg-card/70 p-2 md:sticky md:top-24 md:flex-col md:overflow-visible"
+                >
+                  {[
+                    ["dupes", Copy, "Duplicates"],
+                    ["restructure", FolderTree, "Restructure"],
+                    ["rename", Sparkles, "AI Rename"],
+                    ["health", ShieldAlert, "Problem files"],
+                    ["activity", Activity, "Activity log"],
+                    ["history", ListChecks, "History"],
+                  ].map(([id, Icon, label]) => {
+                    const I = Icon as typeof Copy;
+                    return (
+                      <Button
+                        key={id as string}
+                        variant={tab === id ? "secondary" : "ghost"}
+                        className="justify-start whitespace-nowrap"
+                        aria-current={tab === id ? "page" : undefined}
+                        onClick={() => setTab(id as string)}
+                      >
+                        <I className="h-4 w-4" />
+                        {label as string}
+                      </Button>
+                    );
+                  })}
+                </nav>
+                <div className="min-w-0">
+                  <TabsContent value="dupes">
+                    <DuplicatesPanel root={root} files={files} onChanged={() => doScan(root)} />
+                  </TabsContent>
+                  <TabsContent value="health">
+                    <HealthPanel root={root} files={files} onChanged={() => doScan(root)} />
+                  </TabsContent>
+                  <TabsContent value="restructure">
+                    <RestructurePanel root={root} files={files} onChanged={() => doScan(root)} />
+                  </TabsContent>
+                  <TabsContent value="rename">
+                    <RenamePanel files={files} onChanged={() => {}} />
+                  </TabsContent>
+                  <TabsContent value="activity">
+                    <ActivityPanel />
+                  </TabsContent>
+                  <TabsContent value="history">
+                    <HistoryPanel />
+                  </TabsContent>
+                </div>
+              </div>
             </Tabs>
           </>
         )}

@@ -142,7 +142,11 @@
 
   body {
     background-color: var(--color-background);
-    background-image: radial-gradient(ellipse at top left, color-mix(in oklch, var(--color-primary) 7%, transparent), transparent 42rem);
+    background-image: radial-gradient(
+      ellipse at top left,
+      color-mix(in oklch, var(--color-primary) 7%, transparent),
+      transparent 42rem
+    );
     background-attachment: fixed;
     color: var(--color-foreground);
   }
