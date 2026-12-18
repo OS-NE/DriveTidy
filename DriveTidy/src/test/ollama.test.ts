@@ -28,8 +28,9 @@ describe("Local Ollama provider", () => {
     expect(status.message).toContain("ollama pull llama3.2");
     expect(status.message).toContain("ollama pull llama3.2-vision");
   });
-  it("stops the connection check as soon as the caller aborts, without waiting for the timeout", async () => {
-    const fetchMock = vi.fn(
+  // fetch that never answers and only settles when its signal aborts
+  const hangingFetch = () =>
+    vi.fn(
       (_url: string, init?: RequestInit) =>
         new Promise<Response>((_resolve, reject) => {
           init?.signal?.addEventListener("abort", () =>
@@ -37,32 +38,31 @@ describe("Local Ollama provider", () => {
           );
         }),
     );
-    vi.stubGlobal("fetch", fetchMock);
-    const controller = new AbortController();
-    const pending = checkOllama(controller.signal);
-    controller.abort();
-    await expect(pending).resolves.toMatchObject({ state: "error" });
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-  });
-  it("still gives up after the timeout when nothing is aborted", async () => {
-    vi.useFakeTimers();
+  it("stops the connection check as soon as the caller aborts", async () => {
+    // The timeout never fires here, so only the caller's abort can end the check.
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(new AbortController().signal);
     try {
-      vi.stubGlobal(
-        "fetch",
-        vi.fn(
-          (_url: string, init?: RequestInit) =>
-            new Promise<Response>((_resolve, reject) => {
-              init?.signal?.addEventListener("abort", () =>
-                reject(new DOMException("timed out", "TimeoutError")),
-              );
-            }),
-        ),
-      );
+      const fetchMock = hangingFetch();
+      vi.stubGlobal("fetch", fetchMock);
+      const controller = new AbortController();
+      const pending = checkOllama(controller.signal);
+      controller.abort();
+      await expect(pending).resolves.toMatchObject({ state: "error" });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    } finally {
+      timeout.mockRestore();
+    }
+  });
+  it("still gives up when the timeout fires even though a signal was passed", async () => {
+    const expired = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(expired.signal);
+    try {
+      vi.stubGlobal("fetch", hangingFetch());
       const pending = checkOllama(new AbortController().signal);
-      await vi.advanceTimersByTimeAsync(5001);
+      expired.abort();
       await expect(pending).resolves.toMatchObject({ state: "error" });
     } finally {
-      vi.useRealTimers();
+      timeout.mockRestore();
     }
   });
   it("uses the text model for folder suggestions and the vision model for renaming", async () => {
