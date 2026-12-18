@@ -117,7 +117,7 @@ function abortAfter(ms: number, signal?: AbortSignal): AbortSignal {
 export async function checkOllama(signal?: AbortSignal): Promise<ProviderStatus> {
   const { url, model, visionModel } = getOllamaConfig();
   try {
-    const res = await fetch(`${url}/api/tags`, { signal: abortAfter(5000, signal) });
+    const res = await fetch(`${url}/api/tags`, { signal: AbortSignal.timeout(5000) });
     if (!res.ok) return { state: "error", message: unreachable };
     const { models = [] } = (await res.json()) as { models?: { name: string }[] };
     const has = (m: string) =>
